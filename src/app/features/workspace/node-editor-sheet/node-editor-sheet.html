@@ -1,0 +1,556 @@
+@if (ui.editor(); as editor) {
+  <div
+    class="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/50 backdrop-blur-sm sm:items-stretch sm:justify-end"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="node-editor-title"
+    (click)="close()"
+  >
+    <div
+      class="vc-sheet-in flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-slate-100 bg-white shadow-2xl sm:h-full sm:max-h-none sm:w-[460px] sm:rounded-none sm:border-y-0 sm:border-r-0"
+      (click)="$event.stopPropagation()"
+      (keydown)="onKeydown($event)"
+    >
+      <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand"
+          >
+            @if (isInputEditor()) {
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <rect x="4" y="4" width="16" height="16" rx="3" />
+                <path d="M8 12h8" />
+              </svg>
+            } @else {
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="12" r="2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="6" r="2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="18" r="2" fill="currentColor" stroke="none" />
+                <path d="M7 12h4M11 12c4 0 3-6 6-6M11 12c4 0 3 6 6 6" />
+              </svg>
+            }
+          </div>
+          <div class="min-w-0">
+            <h2 id="node-editor-title" class="text-base font-bold text-slate-900">{{ title() }}</h2>
+            <p class="truncate text-xs text-slate-500">{{ subtitle() }}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="close()"
+          class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Cerrar editor"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        @if (isInputEditor()) {
+          <label class="block">
+            <span class="mb-1.5 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+              >Nombre de la entrada</span
+            >
+            <input
+              type="text"
+              [value]="labelText()"
+              (input)="labelText.set($any($event.target).value)"
+              maxlength="80"
+              placeholder="Ej. Ingresos, coste, unidades…"
+              class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-2.5 text-sm transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+            />
+          </label>
+
+          <label class="block">
+            <span class="mb-1.5 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+              >Valor base</span
+            >
+            <input
+              id="vc-sheet-input"
+              type="text"
+              inputmode="decimal"
+              [value]="baseText()"
+              (input)="baseText.set($any($event.target).value)"
+              (keydown.enter)="save()"
+              class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-3 font-mono text-lg font-semibold transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+              placeholder="10"
+            />
+          </label>
+
+          <p class="rounded-xl border border-blue-200 bg-brand-light p-3 text-[11px] leading-relaxed text-slate-600">
+            Esta entrada se puede conectar a cualquier nodo y también añadir más
+            entradas (x, y, z…) desde el editor de un nodo de cálculo.
+          </p>
+        } @else {
+          <section>
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+                >Entradas del nodo</span
+              >
+              <button
+                type="button"
+                (click)="addInputSource()"
+                class="flex cursor-pointer items-center gap-1 rounded-md border border-blue-200 bg-brand-light px-2 py-1 text-[10px] font-semibold text-brand transition-colors hover:bg-blue-100"
+              >
+                <svg
+                  class="h-3 w-3"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  aria-hidden="true"
+                >
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                Añadir entrada
+              </button>
+            </div>
+
+            <div class="space-y-1.5">
+              @for (input of inputs(); track $index; let i = $index) {
+                <div class="rounded-xl border border-line bg-slate-50 p-2">
+                  <div class="flex items-center gap-1.5">
+                    <select
+                      [value]="input.sourceId"
+                      (change)="updateInputSource(i, $event)"
+                      class="min-w-0 flex-1 cursor-pointer rounded-lg border border-line bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden"
+                      [attr.aria-label]="'Origen de la entrada ' + (i + 1)"
+                    >
+                      @for (candidate of availableForRow(i); track candidate.id) {
+                        <option [value]="candidate.id" [selected]="candidate.id === input.sourceId">
+                          {{ sourceLabel(candidate) }}
+                        </option>
+                      }
+                    </select>
+                    <input
+                      type="text"
+                      [value]="input.alias"
+                      (input)="updateInputAlias(i, $event)"
+                      maxlength="16"
+                      aria-label="Alias de la entrada"
+                      class="w-14 rounded-lg border border-line bg-white px-2 py-1.5 text-center font-mono text-[11px] font-bold text-brand focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden"
+                    />
+                    <span class="hidden w-20 truncate text-right font-mono text-[10px] text-slate-500 sm:block">
+                      {{ sourceValue(input.sourceId) }}
+                    </span>
+                    <button
+                      type="button"
+                      (click)="removeInput(i)"
+                      [disabled]="inputs().length <= 1"
+                      class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                      title="Quitar entrada"
+                      aria-label="Quitar entrada"
+                    >
+                      <svg
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (aliasError(); as error) {
+              <p class="mt-1.5 text-[11px] leading-snug text-red-600">{{ error }}</p>
+            }
+            @if (isMultiInput()) {
+              <p class="mt-1.5 text-[10px] leading-snug text-slate-500">
+                Con varias entradas se usa una expresión. Cada alias estará disponible en
+                la fórmula.
+              </p>
+            }
+          </section>
+
+          @if (!isMultiInput() && referencedVariables().length === 0) {
+            <div class="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+              <button
+                type="button"
+                (click)="editorMode.set('simple')"
+                class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                [class]="
+                  effectiveMode() === 'simple'
+                    ? 'bg-white text-brand shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                "
+              >
+                Operación
+              </button>
+              <button
+                type="button"
+                (click)="editorMode.set('advanced')"
+                class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+                [class]="
+                  effectiveMode() === 'advanced'
+                    ? 'bg-white text-brand shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                "
+              >
+                Expresión
+              </button>
+            </div>
+          }
+
+          @if (effectiveMode() === 'simple') {
+            <div>
+              <p class="mb-1.5 text-[11px] font-bold tracking-wide text-slate-500 uppercase">
+                Operación
+              </p>
+              <div class="grid grid-cols-3 gap-2">
+                @for (operation of operations; track operation.kind) {
+                  <button
+                    type="button"
+                    (click)="selectOperation(operation.kind)"
+                    class="flex cursor-pointer flex-col items-center gap-0.5 rounded-xl border px-2 py-2.5 transition-colors"
+                    [class]="
+                      op() === operation.kind
+                        ? 'border-brand bg-brand text-white shadow-sm shadow-blue-200'
+                        : 'border-line bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                    "
+                    [title]="operation.label + ': ' + operation.hint"
+                  >
+                    <span class="text-lg leading-none font-bold">{{ operation.symbol }}</span>
+                    <span class="text-[10px] font-medium">{{ operation.label }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div>
+              <label
+                for="vc-sheet-input"
+                class="mb-1.5 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+                >Valor de la operación</label
+              >
+              <div class="relative">
+                <span
+                  class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-mono text-sm font-bold text-brand"
+                  >{{ opSymbol() }}</span
+                >
+                <input
+                  id="vc-sheet-input"
+                  type="text"
+                  inputmode="decimal"
+                  [value]="operandText()"
+                  (input)="operandText.set($any($event.target).value)"
+                  (keydown.enter)="save()"
+                  class="w-full rounded-xl border border-line bg-slate-50 py-3 pr-3 pl-12 font-mono text-lg font-semibold transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+                  placeholder="5"
+                />
+              </div>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                @for (value of quickValues; track value) {
+                  <button
+                    type="button"
+                    (click)="setQuickValue(value)"
+                    class="cursor-pointer rounded-md border border-line bg-white px-2 py-1 font-mono text-[11px] font-semibold text-slate-600 transition-colors hover:border-brand hover:bg-brand-light hover:text-brand"
+                  >
+                    {{ value }}
+                  </button>
+                }
+              </div>
+            </div>
+          } @else {
+            <div>
+              <label
+                for="vc-sheet-input"
+                class="mb-1.5 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+                >Expresión</label
+              >
+              <input
+                id="vc-sheet-input"
+                #expressionInput
+                type="text"
+                spellcheck="false"
+                [value]="expression()"
+                (input)="expression.set($any($event.target).value)"
+                (keyup)="rememberCaret()"
+                (click)="rememberCaret()"
+                (select)="rememberCaret()"
+                (keydown.enter)="save()"
+                class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-3 font-mono text-sm font-semibold transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+                placeholder="x + y"
+              />
+
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  (click)="toggleFunctions()"
+                  [attr.aria-expanded]="functionsOpen()"
+                  aria-controls="math-functions-panel"
+                  class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-brand hover:bg-brand-light hover:text-brand"
+                >
+                  <span
+                    class="flex h-4 w-4 items-center justify-center rounded bg-brand-light font-mono text-[10px] font-bold text-brand"
+                    >ƒ</span
+                  >
+                  Funciones y ayuda
+                  <svg
+                    class="h-3 w-3 text-slate-400 transition-transform"
+                    [class.rotate-180]="functionsOpen()"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    aria-hidden="true"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </button>
+                <span class="text-[10px] font-medium text-slate-500">
+                  {{ inputs().length }} entrada(s) · {{ referencedVariables().length }} referencia(s)
+                </span>
+              </div>
+
+              @if (preview().error; as error) {
+                <p class="mt-1.5 text-[11px] leading-snug text-red-600">{{ error }}</p>
+              }
+
+              @if (variableCandidates().length > 0) {
+                <div class="mt-2 rounded-xl border border-line bg-slate-50 p-2.5">
+                  <p class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">
+                    Referencias de nodos
+                  </p>
+                  <div class="mt-1 flex flex-wrap gap-1.5">
+                    @for (reference of variableCandidates(); track reference.variable) {
+                      <button
+                        type="button"
+                        (click)="insertVariable(reference.variable)"
+                        class="cursor-pointer rounded-md border border-line bg-white px-2 py-1 font-mono text-[10px] font-semibold text-slate-600 transition-colors hover:border-brand hover:bg-brand-light hover:text-brand"
+                        [title]="sourceLabel(reference.node) + ' = ' + sourceValue(reference.node.id)"
+                      >
+                        {{ reference.variable }}
+                        <span class="text-slate-400">= {{ sourceValue(reference.node.id) }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                @for (sample of sampleExpressions; track sample) {
+                  <button
+                    type="button"
+                    (click)="setQuickExpression(sample)"
+                    class="cursor-pointer rounded-md border border-line bg-white px-2 py-1 font-mono text-[10px] font-semibold text-slate-600 transition-colors hover:border-brand hover:bg-brand-light hover:text-brand"
+                  >
+                    {{ sample }}
+                  </button>
+                }
+              </div>
+
+              @if (functionsOpen()) {
+                <div
+                  id="math-functions-panel"
+                  class="mt-2 rounded-xl border border-line bg-slate-50 p-3"
+                >
+                  <p class="text-[10px] leading-snug text-slate-500">
+                    Escribe los argumentos entre paréntesis y sepáralos con comas. Usa punto
+                    decimal. Pulsa una función para insertarla en el cursor.
+                  </p>
+
+                  <div class="mt-3 space-y-3">
+                    @for (group of mathFunctionGroups; track group.id) {
+                      <section>
+                        <h3 class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">
+                          {{ group.label }}
+                        </h3>
+                        <div class="mt-1 space-y-1">
+                          @for (fn of group.functions; track fn.name) {
+                            <button
+                              type="button"
+                              (click)="insertFunction(fn)"
+                              class="flex w-full cursor-pointer items-start justify-between gap-2 rounded-lg border border-line bg-white px-2.5 py-2 text-left transition-colors hover:border-brand hover:bg-brand-light/50"
+                              [title]="'Insertar ' + fn.signature"
+                            >
+                              <span class="min-w-0">
+                                <span class="block font-mono text-[11px] font-bold text-slate-800">{{
+                                  fn.signature
+                                }}</span>
+                                <span class="mt-0.5 block text-[10px] leading-snug text-slate-500">{{
+                                  fn.description
+                                }}</span>
+                                <span class="mt-0.5 block font-mono text-[10px] text-slate-500">{{
+                                  fn.example
+                                }}</span>
+                              </span>
+                              <span
+                                class="shrink-0 rounded-md border border-brand/20 bg-brand-light px-1.5 py-0.5 text-[9px] font-bold text-brand"
+                                >Insertar</span
+                              >
+                            </button>
+                          }
+                        </div>
+                      </section>
+                    }
+                  </div>
+
+                  <div class="mt-3 border-t border-line pt-2">
+                    <p class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">
+                      Constantes
+                    </p>
+                    <div class="mt-1 space-y-1">
+                      @for (constant of mathConstants; track constant.name) {
+                        <div class="flex items-start gap-2 text-[10px] leading-snug">
+                          <span
+                            class="shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono font-bold text-slate-700"
+                            >{{ constant.name }}</span
+                          >
+                          <span class="text-slate-500">
+                            {{ constant.description }}
+                            <span class="font-mono text-slate-500">{{ constant.example }}</span>
+                          </span>
+                        </div>
+                      }
+                    </div>
+                    <p class="mt-2 text-[10px] leading-snug text-slate-500">
+                      Operadores: <span class="font-mono">+ - * / ^ %</span> y paréntesis.
+                      <span class="font-mono">%</span> es módulo; para un porcentaje usa
+                      <span class="font-mono">x * 0.21</span>.
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <div>
+            <label class="mb-1.5 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+              >Variable de salida <span class="font-normal normal-case">(para referencias)</span></label
+            >
+            <input
+              type="text"
+              [value]="variableText()"
+              (input)="variableText.set($any($event.target).value)"
+              maxlength="32"
+              spellcheck="false"
+              placeholder="n1"
+              class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-2.5 font-mono text-sm font-semibold text-slate-700 transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+            />
+            @if (variableError(); as error) {
+              <p class="mt-1 text-[11px] leading-snug text-red-600">{{ error }}</p>
+            } @else {
+              <p class="mt-1 text-[10px] leading-snug text-slate-500">
+                Otros nodos podrán usar <span class="font-mono">{{ variableText() }}</span> en su
+                expresión.
+              </p>
+            }
+          </div>
+        }
+
+        @if (!isInputEditor()) {
+          <div>
+            <label
+              for="vc-label-input"
+              class="mb-1.5 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+              >Etiqueta <span class="font-normal normal-case">(opcional)</span></label
+            >
+            <input
+              id="vc-label-input"
+              type="text"
+              [value]="labelText()"
+              (input)="labelText.set($any($event.target).value)"
+              maxlength="80"
+              placeholder="Ej. IVA 21 %, envío, unidades..."
+              class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-2.5 text-sm transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+            />
+          </div>
+        }
+
+        <div
+          class="rounded-xl border p-3"
+          [class]="preview().error ? 'border-red-200 bg-red-50' : 'border-blue-200 bg-brand-light'"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <p
+              class="text-[10px] font-bold tracking-widest uppercase"
+              [class]="preview().error ? 'text-red-500' : 'text-brand/70'"
+            >
+              Resultado previsto
+            </p>
+            <span
+              class="font-mono text-xl font-bold"
+              [class]="preview().error ? 'text-red-600' : 'text-slate-900'"
+            >
+              {{ preview().error ? '—' : formatResult(preview().value) }}
+            </span>
+          </div>
+          @if (preview().error; as error) {
+            <p class="mt-1 text-[11px] leading-snug text-red-600">{{ error }}</p>
+          } @else {
+            <p class="mt-1 text-[11px] leading-snug text-slate-500">
+              {{ isInputEditor() ? 'Valor base' : formatInput() }}
+              <span class="px-0.5 text-slate-400">→</span>
+              <span class="font-semibold text-slate-700">{{ formatResult(preview().value) }}</span>
+              @if (!isInputEditor()) {
+                <span class="text-slate-500"> · se recalcularán los nodos dependientes</span>
+              }
+            </p>
+          }
+        </div>
+      </div>
+
+      <div
+        class="safe-bottom flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-white px-5 py-3.5"
+      >
+        <button
+          type="button"
+          (click)="close()"
+          class="cursor-pointer rounded-xl border border-line px-4 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="save()"
+          [disabled]="!canSave()"
+          class="cursor-pointer rounded-xl bg-brand px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-200 transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          @switch (mode()) {
+            @case ('root') {
+              Guardar entrada
+            }
+            @case ('edit') {
+              Guardar cambios
+            }
+            @default {
+              Añadir nodo
+            }
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}

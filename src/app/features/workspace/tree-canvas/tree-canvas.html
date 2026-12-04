@@ -1,0 +1,138 @@
+<div
+  #viewport
+  class="canvas-grid relative h-full w-full touch-none overflow-hidden bg-page select-none"
+  [class.cursor-grab]="!dragging()"
+  [class.cursor-grabbing]="dragging()"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerCancel($event)"
+>
+  <div
+    class="absolute top-0 left-0 origin-top-left"
+    [style.transform]="transform()"
+    [style.width.px]="layout().width"
+    [style.height.px]="layout().height"
+  >
+    <svg
+      class="pointer-events-none absolute inset-0 overflow-visible"
+      [attr.width]="layout().width"
+      [attr.height]="layout().height"
+      aria-hidden="true"
+    >
+      @for (edge of layout().edges; track edge.id) {
+        <path
+          [attr.d]="edge.path"
+          fill="none"
+          [attr.stroke]="colorFor(edge.colorIndex)"
+          [attr.stroke-dasharray]="edge.kind === 'reference' ? '6 5' : null"
+          [attr.stroke-width]="edge.kind === 'reference' ? 1.6 : 2"
+          stroke-linecap="round"
+          [attr.opacity]="edge.kind === 'reference' ? 0.38 : 0.55"
+        />
+      }
+    </svg>
+
+    @for (positioned of layout().nodes; track positioned.id) {
+      @if (store.nodeOf(positioned.id); as node) {
+        <div
+          class="absolute"
+          [style.left.px]="positioned.x"
+          [style.top.px]="positioned.y"
+        >
+          <app-calc-node-card [node]="node" [color]="colorFor(positioned.colorIndex)" />
+        </div>
+      }
+    }
+  </div>
+
+  <div
+    class="pointer-events-none absolute top-3 left-3 hidden items-center gap-1.5 rounded-full border border-line bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-500 shadow-xs backdrop-blur-sm sm:flex"
+  >
+    <svg
+      class="h-3 w-3 text-slate-500"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+    </svg>
+    Arrastra para mover · Ctrl/⌘ + rueda para zoom
+  </div>
+
+  <div class="absolute right-3 bottom-3 flex flex-col gap-0.5 rounded-lg border border-line bg-white/95 p-1 shadow-sm backdrop-blur-sm">
+    <button
+      type="button"
+      (click)="zoomIn()"
+      class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand"
+      title="Acercar"
+      aria-label="Acercar"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        aria-hidden="true"
+      >
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      (click)="zoomOut()"
+      class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand"
+      title="Alejar"
+      aria-label="Alejar"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        aria-hidden="true"
+      >
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+    </button>
+    <div class="my-0.5 h-px w-full bg-line"></div>
+    <button
+      type="button"
+      (click)="fit()"
+      class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand"
+      title="Ajustar a pantalla"
+      aria-label="Ajustar a pantalla"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      (click)="resetZoom()"
+      class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[9px] font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand"
+      title="Escala 100 %"
+      aria-label="Escala al 100 por ciento"
+    >
+      100%
+    </button>
+  </div>
+
+  <div
+    class="pointer-events-none absolute bottom-3 left-3 hidden rounded-full border border-line bg-white/90 px-2.5 py-1 text-[10px] font-medium text-slate-500 shadow-xs backdrop-blur-sm sm:block"
+  >
+    {{ store.nodeCount() }} nodos · {{ store.inputCount() }} entradas
+  </div>
+</div>

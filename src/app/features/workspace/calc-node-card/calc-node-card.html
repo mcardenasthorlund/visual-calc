@@ -1,0 +1,183 @@
+<article
+  data-node
+  class="node-shadow flex h-[136px] w-[236px] cursor-pointer flex-col rounded-xl border border-l-4 border-line bg-white p-3 transition-shadow hover:shadow-md"
+  [style.border-left-color]="color()"
+  [class.ring-2]="selected()"
+  [class.ring-brand]="selected()"
+  [class.ring-offset-1]="selected()"
+  [class.border-brand]="selected()"
+  (click)="store.select(node().id)"
+  (dblclick)="openEditor()"
+  title="Doble clic para editar"
+>
+  <div class="flex items-start justify-between gap-1">
+    <div class="flex min-w-0 items-center gap-1.5">
+      @if (isInput()) {
+        <span
+          class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-500"
+          title="Nodo de entrada"
+        >
+          <svg
+            class="h-3 w-3"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <path d="M8 12h8" />
+          </svg>
+        </span>
+      }
+      <span
+        class="truncate rounded px-1.5 py-0.5 text-[10px] font-bold"
+        [style.color]="color()"
+        [style.background-color]="color() + '14'"
+        [title]="headerLabel()"
+      >
+        {{ opText() }}
+      </span>
+      @if (node().label) {
+        <span class="truncate text-[10px] font-medium text-slate-500" [title]="node().label!">
+          {{ node().label }}
+        </span>
+      }
+    </div>
+
+    <div class="flex shrink-0 items-center gap-0.5">
+      @if (node().variable) {
+        <span
+          class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[9px] font-semibold text-slate-600"
+          title="Variable de salida para referencias"
+          >→ {{ node().variable }}</span
+        >
+      }
+      @if (delta(); as deltaValue) {
+        <span
+          class="rounded-full bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-slate-600"
+          title="Diferencia respecto a la entrada"
+          >{{ deltaValue }}</span
+        >
+      }
+      @if (childrenCount() > 0) {
+        <button
+          type="button"
+          (click)="toggleCollapse($event)"
+          class="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          [title]="collapsed() ? 'Mostrar dependientes' : 'Ocultar dependientes'"
+          [attr.aria-expanded]="!collapsed()"
+        >
+          <svg
+            class="h-3.5 w-3.5 transition-transform"
+            [class.rotate-180]="collapsed()"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <polyline points="18 15 12 9 6 15" />
+          </svg>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="mt-1.5 flex items-baseline gap-1.5">
+    <span class="min-w-0 flex-1 truncate font-mono text-[10px] text-slate-500" [title]="inputSummary()">
+      {{ inputSummary() }}
+    </span>
+    <svg
+      class="h-3 w-3 shrink-0 text-slate-300"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+    <span
+      class="shrink-0 truncate font-mono text-xl leading-tight font-bold"
+      [class]="result()?.error ? 'text-red-600' : 'text-slate-900'"
+      [title]="result()?.error ?? ''"
+    >
+      {{ result()?.error ? '—' : resultValue() }}
+    </span>
+  </div>
+
+  @if (result()?.error) {
+    <p class="mt-0.5 truncate text-[10px] leading-tight text-red-500" [title]="result()?.error ?? ''">
+      {{ result()?.error }}
+    </p>
+  } @else if (referenceSummary(); as refs) {
+    <p class="mt-0.5 truncate font-mono text-[9px] leading-tight text-slate-500" [title]="refs">
+      {{ refs }}
+    </p>
+  } @else {
+    <p class="mt-0.5 text-[10px] leading-tight text-slate-500">
+      {{ isInput() ? 'Valor de partida' : 'Entrada → resultado' }}
+    </p>
+  }
+
+  <div class="mt-auto flex items-center gap-1 border-t border-line/70 pt-1.5">
+    <button
+      type="button"
+      (click)="$event.stopPropagation(); ui.openEditor('add', node().id)"
+      class="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-md bg-brand-light px-1.5 py-1 text-[10px] font-semibold text-brand transition-colors hover:bg-blue-100"
+      title="Añadir una rama desde este nodo"
+    >
+      <svg
+        class="h-3 w-3"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        aria-hidden="true"
+      >
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      Rama
+    </button>
+    <button
+      type="button"
+      (click)="$event.stopPropagation(); openEditor()"
+      class="flex cursor-pointer items-center justify-center gap-1 rounded-md border border-line px-1.5 py-1 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+      title="Editar este nodo"
+    >
+      <svg
+        class="h-3 w-3"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+      </svg>
+      Editar
+    </button>
+    <button
+      type="button"
+      (click)="$event.stopPropagation(); deleteNode()"
+      class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+      [title]="isInput() ? 'Eliminar entrada' : 'Eliminar nodo'"
+      [attr.aria-label]="isInput() ? 'Eliminar entrada' : 'Eliminar nodo'"
+    >
+      <svg
+        class="h-3 w-3"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </svg>
+    </button>
+  </div>
+</article>

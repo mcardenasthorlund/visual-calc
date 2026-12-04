@@ -1,0 +1,159 @@
+@if (ui.welcomeOpen()) {
+  <div
+    class="fixed inset-0 z-[85] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="welcome-title"
+    (click)="close()"
+  >
+    <div
+      class="vc-fade-in flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="h-1.5 shrink-0 bg-slate-100">
+        <div
+          class="h-full bg-brand transition-all duration-300"
+          [style.width.%]="progress()"
+        ></div>
+      </div>
+
+      <div class="min-h-0 flex-1 overflow-y-auto p-7 text-center sm:p-10">
+        <div
+          class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-light text-brand"
+        >
+          @switch (slide().icon) {
+            @case ('branch') {
+              <svg
+                class="h-9 w-9"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="12" r="2.2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="5" r="2.2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="12" r="2.2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="19" r="2.2" fill="currentColor" stroke="none" />
+                <path d="M7.2 12h4.3M11.5 12c3.5 0 2-7 5.8-7M11.5 12h6M11.5 12c3.5 0 2 7 5.8 7" />
+              </svg>
+            }
+            @case ('node') {
+              <svg
+                class="h-9 w-9"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <rect x="3" y="7" width="18" height="10" rx="2.5" />
+                <path d="M7 12h3M14 12h3M12 10v4" />
+              </svg>
+            }
+            @case ('split') {
+              <svg
+                class="h-9 w-9"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="12" r="2.2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="6" r="2.2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="18" r="2.2" fill="currentColor" stroke="none" />
+                <path d="M7 12h4M11 12c4 0 3-6 6-6M11 12c4 0 3 6 6 6" />
+              </svg>
+            }
+            @case ('reactive') {
+              <svg
+                class="h-9 w-9"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-3.5-7.1" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+            }
+            @default {
+              <svg
+                class="h-9 w-9"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <rect x="5" y="2" width="14" height="20" rx="2.5" />
+                <path d="M11 18h2" />
+              </svg>
+            }
+          }
+        </div>
+
+        <h2 id="welcome-title" class="text-2xl font-bold text-slate-900">{{ slide().title }}</h2>
+        <p class="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-slate-500">
+          {{ slide().description }}
+        </p>
+      </div>
+
+      <div class="safe-bottom shrink-0 space-y-4 px-6 pb-6 sm:px-8 sm:pb-8">
+        <div class="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            (click)="close()"
+            class="cursor-pointer text-xs font-semibold text-slate-500 transition-colors hover:text-slate-600"
+          >
+            Saltar
+          </button>
+
+          <button
+            type="button"
+            (click)="previous()"
+            [disabled]="index() === 0"
+            class="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 disabled:invisible"
+          >
+            Atrás
+          </button>
+
+          <div class="flex items-center gap-1.5">
+            @for (dot of [0, 1, 2, 3, 4]; track dot) {
+              <button
+                type="button"
+                (click)="goTo(dot)"
+                class="h-2 cursor-pointer rounded-full transition-all"
+                [class]="dot === index() ? 'w-5 bg-brand' : 'w-2 bg-slate-300 hover:bg-slate-400'"
+                [attr.aria-label]="'Paso ' + (dot + 1)"
+                [attr.aria-current]="dot === index() ? 'step' : null"
+              ></button>
+            }
+          </div>
+
+          <button
+            type="button"
+            (click)="next()"
+            class="cursor-pointer rounded-xl bg-brand px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition-colors hover:bg-brand-hover"
+          >
+            {{ isLast() ? 'Empezar' : 'Siguiente' }}
+          </button>
+        </div>
+
+        <label
+          class="flex cursor-pointer items-center justify-center gap-2 text-xs text-slate-500 select-none"
+        >
+          <input
+            type="checkbox"
+            [checked]="dontShowAgain()"
+            (change)="dontShowAgain.set($any($event.target).checked)"
+            class="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+          />
+          No volver a mostrar
+        </label>
+      </div>
+    </div>
+  </div>
+}

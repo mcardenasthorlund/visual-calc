@@ -1,0 +1,70 @@
+<div class="flex items-center gap-1 overflow-x-auto pb-2 text-[11px] whitespace-nowrap">
+  <span class="mr-1 hidden shrink-0 text-[10px] font-bold tracking-widest text-slate-500 uppercase sm:inline">
+    {{ isInput() ? 'Entrada' : 'Conexiones' }}
+  </span>
+
+  @if (isInput()) {
+    <span class="rounded-md border border-blue-200 bg-brand-light px-2 py-1 font-semibold text-brand">
+      <span class="font-mono">{{ node()?.label || 'Entrada' }}</span>
+      <span class="px-1 text-slate-400">=</span>
+      <span class="font-mono">{{ resultLabel() }}</span>
+    </span>
+  } @else {
+    @for (chip of inputChips(); track chip.alias + chip.id) {
+      <button
+        type="button"
+        (click)="select(chip.id)"
+        class="flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-line bg-white px-2 py-1 text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50"
+        [title]="'Ir a ' + chip.label"
+      >
+        <span class="rounded bg-brand-light px-1 font-mono font-bold text-brand">{{ chip.alias }}</span>
+        <span class="max-w-[140px] truncate">{{ chip.label }}</span>
+        <span class="text-slate-300">=</span>
+        <span class="font-mono font-semibold text-slate-800">{{ chip.value }}</span>
+      </button>
+    }
+
+    @if (referenceChips().length > 0) {
+      <span class="px-0.5 text-[9px] font-bold tracking-wider text-slate-400 uppercase">refs</span>
+      @for (chip of referenceChips(); track chip.alias) {
+        <button
+          type="button"
+          (click)="select(chip.id)"
+          class="flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-dashed border-line bg-slate-50 px-2 py-1 text-slate-600 transition-colors hover:border-slate-300"
+          [title]="'Referencia a ' + chip.label"
+        >
+          <span class="font-mono font-bold text-slate-600">{{ chip.alias }}</span>
+          <span class="text-slate-300">=</span>
+          <span class="font-mono font-semibold text-slate-800">{{ chip.value }}</span>
+        </button>
+      }
+    }
+
+    <svg
+      class="h-3 w-3 shrink-0 text-slate-300"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="12 5 19 12 12 19" />
+    </svg>
+    <span
+      class="rounded-md border px-2 py-1 font-mono font-bold"
+      [class]="
+        result()?.error
+          ? 'border-red-200 bg-red-50 text-red-700'
+          : 'border-blue-200 bg-brand-light text-brand'
+      "
+    >
+      {{ resultLabel() }}
+    </span>
+    @if (node()?.variable) {
+      <span class="rounded-md bg-slate-100 px-1.5 py-1 font-mono text-[10px] font-semibold text-slate-600">
+        → {{ node()?.variable }}
+      </span>
+    }
+  }
+</div>

@@ -1,0 +1,310 @@
+<div class="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-8">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Cuenta y sincronización</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Accede con tu cuenta para tener las operaciones disponibles en todos tus dispositivos.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="openOperations()"
+      class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </svg>
+      Volver a operaciones
+    </button>
+  </div>
+
+  @if (sync.session(); as session) {
+    <section class="mt-5 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6">
+      <div class="flex items-start gap-3">
+        <div
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand text-lg font-bold text-white shadow-sm shadow-blue-200"
+        >
+          {{ session.username.slice(0, 1).toUpperCase() }}
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 class="truncate text-lg font-bold text-slate-900">{{ session.username }}</h2>
+            @if (sync.status() === 'syncing') {
+              <span
+                class="h-2 w-2 animate-pulse rounded-full bg-amber-400"
+                aria-hidden="true"
+              ></span>
+            } @else if (sync.status() === 'error') {
+              <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true"></span>
+            } @else {
+              <span class="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+            }
+            <span class="text-[11px] font-semibold text-slate-500">{{ statusLabel() }}</span>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-500">
+            Sesión válida hasta {{ formatDate(session.expiresAt) }}
+          </p>
+        </div>
+        @if (sync.pending() > 0) {
+          <span
+            class="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"
+            >{{ sync.pending() }} pendiente{{ sync.pending() === 1 ? '' : 's' }}</span
+          >
+        }
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="rounded-xl border border-line bg-slate-50 p-3">
+          <p class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">Última sync</p>
+          <p class="mt-1 truncate text-xs font-semibold text-slate-800">{{ lastSyncLabel() }}</p>
+        </div>
+        <div class="rounded-xl border border-line bg-slate-50 p-3">
+          <p class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">Pendientes</p>
+          <p class="mt-1 font-mono text-xs font-semibold text-slate-800">{{ sync.pending() }}</p>
+        </div>
+        <div class="rounded-xl border border-line bg-slate-50 p-3">
+          <p class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">Nube</p>
+          <p class="mt-1 truncate text-xs font-semibold text-slate-800">{{ usageLabel() }}</p>
+        </div>
+        <div class="rounded-xl border border-line bg-slate-50 p-3">
+          <p class="text-[9px] font-bold tracking-widest text-slate-500 uppercase">Aplicación</p>
+          <p class="mt-1 truncate font-mono text-xs font-semibold text-slate-800">
+            {{ sync.appId }}
+          </p>
+        </div>
+      </div>
+
+      @if (sync.error(); as error) {
+        <p
+          class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-snug text-red-800"
+        >
+          {{ error }}
+        </p>
+      }
+
+      @if (sync.pending() > 0) {
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <p class="text-[11px] leading-snug text-amber-900">
+            Hay <strong>{{ sync.pending() }}</strong> cambio(s) en la cola que no se han podido
+            subir. Si el problema persiste, puedes descartarlos; las operaciones locales no se
+            borrarán.
+          </p>
+          <button
+            type="button"
+            (click)="discardPending()"
+            [disabled]="sync.busy()"
+            class="mt-2 cursor-pointer rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-60"
+          >
+            Descartar cambios pendientes
+          </button>
+        </div>
+      }
+
+      <div class="mt-5 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          (click)="syncNow()"
+          [disabled]="sync.busy()"
+          class="flex cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-blue-200 transition-colors hover:bg-brand-hover disabled:opacity-60"
+        >
+          <svg
+            class="h-4 w-4"
+            [class.animate-spin]="sync.status() === 'syncing'"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-3.5-7.1" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          {{ sync.busy() ? 'Sincronizando…' : 'Sincronizar ahora' }}
+        </button>
+        <button
+          type="button"
+          (click)="signOut()"
+          [disabled]="sync.busy()"
+          class="cursor-pointer rounded-lg border border-line bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+        >
+          Cerrar sesión
+        </button>
+      </div>
+
+      <div class="mt-6 border-t border-line pt-4">
+        <h3 class="text-[10px] font-bold tracking-widest text-red-700 uppercase">Zona peligrosa</h3>
+        <p class="mt-1 text-[11px] leading-snug text-slate-500">
+          Elimina la cuenta y sus operaciones en la nube. Las copias locales de este dispositivo
+          se mantienen.
+        </p>
+        <button
+          type="button"
+          (click)="deleteAccount()"
+          [disabled]="sync.busy()"
+          class="mt-2 cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-60"
+        >
+          Eliminar cuenta de la nube
+        </button>
+      </div>
+    </section>
+  } @else {
+    <section class="mt-5 rounded-2xl border border-line bg-white p-5 shadow-xs sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">
+            {{ mode() === 'login' ? 'Iniciar sesión' : 'Crear cuenta' }}
+          </h2>
+          <p class="mt-0.5 text-xs text-slate-500">
+            {{
+              mode() === 'login'
+                ? 'Recupera tus operaciones en este dispositivo.'
+                : 'Tu cuenta se crea en el servidor de VisualCalc.'
+            }}
+          </p>
+        </div>
+        <span
+          class="rounded-full border border-line bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-500"
+          >Solo local</span
+        >
+      </div>
+
+      <div class="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+        <button
+          type="button"
+          (click)="setMode('login')"
+          class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+          [class]="
+            mode() === 'login'
+              ? 'bg-white text-brand shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          "
+        >
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          (click)="setMode('register')"
+          class="cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-colors"
+          [class]="
+            mode() === 'register'
+              ? 'bg-white text-brand shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          "
+        >
+          Crear cuenta
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <label class="block">
+          <span class="mb-1 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+            >Usuario</span
+          >
+          <input
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            [value]="username()"
+            (input)="username.set($any($event.target).value)"
+            placeholder="3-32 caracteres"
+            class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-2.5 text-sm transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+          />
+        </label>
+
+        <label class="block">
+          <span class="mb-1 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+            >Contraseña</span
+          >
+          <div class="relative">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+              [value]="password()"
+              (input)="password.set($any($event.target).value)"
+              (keyup.enter)="mode() === 'login' ? submit() : null"
+              placeholder="Mínimo 8 caracteres"
+              class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-2.5 pr-16 text-sm transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+            />
+            <button
+              type="button"
+              (click)="showPassword.set(!showPassword())"
+              class="absolute top-1/2 right-2 flex h-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md px-2.5 text-[10px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              [attr.aria-pressed]="showPassword()"
+            >
+              {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+        </label>
+
+        @if (mode() === 'register') {
+          <label class="block">
+            <span class="mb-1 block text-[11px] font-bold tracking-wide text-slate-500 uppercase"
+              >Repetir contraseña</span
+            >
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
+              [value]="confirmPassword()"
+              (input)="confirmPassword.set($any($event.target).value)"
+              (keyup.enter)="submit()"
+              placeholder="Repite la contraseña"
+              class="w-full rounded-xl border border-line bg-slate-50 px-3.5 py-2.5 text-sm transition-colors focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+            />
+          </label>
+        }
+
+        @if (localError(); as error) {
+          <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-800">
+            {{ error }}
+          </p>
+        }
+        @if (sync.error(); as error) {
+          <p class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] text-red-800">
+            {{ error }}
+          </p>
+        }
+
+        <button
+          type="button"
+          (click)="submit()"
+          [disabled]="sync.busy() || !canSubmit()"
+          class="w-full cursor-pointer rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{
+            sync.busy()
+              ? 'Un momento…'
+              : mode() === 'register'
+                ? 'Crear cuenta y sincronizar'
+                : 'Entrar y sincronizar'
+          }}
+        </button>
+      </div>
+
+      <p class="mt-4 rounded-xl border border-blue-200 bg-brand-light p-3 text-[11px] leading-relaxed text-slate-600">
+        Si ya tienes operaciones en este dispositivo, se vincularán automáticamente a la cuenta.
+        Las cuentas son independientes; si el dispositivo ya se usó con otra cuenta, se pedirá
+        confirmación antes de subir los datos locales.
+      </p>
+    </section>
+  }
+
+  <section class="mt-4 rounded-2xl border border-line bg-white p-5 shadow-xs">
+    <h2 class="text-sm font-bold text-slate-900">Cómo funciona la sincronización</h2>
+    <ul class="mt-2 space-y-1.5 text-[11px] leading-relaxed text-slate-500">
+      <li>• Las operaciones se guardan primero en este dispositivo y se suben en segundo plano.</li>
+      <li>• Los cambios pendientes se reintentan al volver a la pestaña o cada 5 minutos.</li>
+      <li>• La operación de ejemplo no se sube a la nube.</li>
+      <li>• Si dos dispositivos editan la misma operación, gana el último cambio.</li>
+      <li>• Cerrar sesión no borra las operaciones locales; solo revoca el acceso a la nube.</li>
+    </ul>
+  </section>
+</div>

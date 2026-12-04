@@ -1,0 +1,11 @@
+{
+  "/api": {
+    "target": "https://appbackend.ideasypruebas2.es",
+    "secure": true,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/api": ""
+    },
+    "logLevel": "warn"
+  }
+}

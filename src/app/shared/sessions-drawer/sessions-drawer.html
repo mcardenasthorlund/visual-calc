@@ -1,0 +1,382 @@
+@if (ui.drawerOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sessions-title"
+  >
+    <div
+      class="vc-fade-in absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+      (click)="close()"
+      aria-hidden="true"
+    ></div>
+
+    <aside
+      class="vc-sheet-in relative z-10 flex h-full w-full flex-col border-r border-line bg-white shadow-2xl sm:w-[400px]"
+      tabindex="-1"
+      (keydown.escape)="close()"
+    >
+      <div class="flex items-center justify-between gap-3 border-b border-line px-4 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand"
+          >
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M12 2v20M2 7l10 5 10-5M2 17l10 5 10-5" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 id="sessions-title" class="text-base font-bold text-slate-900">Operaciones</h2>
+            <p class="truncate text-xs text-slate-500">
+              {{ sessions().length }} guardadas en este dispositivo
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="close()"
+          class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+          aria-label="Cerrar operaciones"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-2 border-b border-line px-4 py-3">
+        <button
+          type="button"
+          (click)="newOperation()"
+          class="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-200 transition-colors hover:bg-brand-hover"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            aria-hidden="true"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          Nueva operación
+        </button>
+
+        <div class="relative">
+          <svg
+            class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="search"
+            autofocus
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+            placeholder="Buscar operaciones..."
+            aria-label="Buscar operaciones"
+            class="w-full rounded-lg border border-line bg-slate-50 py-2 pr-3 pl-9 text-sm transition-all hover:bg-slate-100/80 focus:border-brand focus:bg-white focus:ring-1 focus:ring-brand focus:outline-hidden"
+          />
+        </div>
+      </div>
+
+      <div class="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+        @if (loading() && sessions().length === 0) {
+          <div class="space-y-2" aria-label="Cargando operaciones">
+            @for (item of [1, 2, 3]; track item) {
+              <div class="animate-pulse rounded-xl border border-line bg-white p-3">
+                <div class="h-4 w-2/3 rounded bg-slate-200"></div>
+                <div class="mt-2 h-3 w-1/2 rounded bg-slate-100"></div>
+                <div class="mt-3 h-5 w-3/4 rounded bg-slate-100"></div>
+              </div>
+            }
+          </div>
+        } @else if (filtered().length === 0) {
+          <div class="mt-8 rounded-2xl border border-dashed border-line px-5 py-10 text-center">
+            <div
+              class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-light text-brand"
+            >
+              <svg
+                class="h-6 w-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="12" r="2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="5" r="2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="12" r="2" fill="currentColor" stroke="none" />
+                <circle cx="19" cy="19" r="2" fill="currentColor" stroke="none" />
+                <path d="M7 12h5M12 12c4 0 2-7 5-7M12 12h5M12 12c4 0 2 7 5 7" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">
+              {{ search() ? 'No hay coincidencias' : 'Aún no hay operaciones' }}
+            </p>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500">
+              {{
+                search()
+                  ? 'Prueba con otra palabra o limpia la búsqueda.'
+                  : 'Crea una operación o importa una copia de seguridad.'
+              }}
+            </p>
+          </div>
+        } @else {
+          <ul class="space-y-2">
+            @for (meta of filtered(); track meta.id) {
+              <li
+                class="group rounded-xl border p-3 transition-colors"
+                [class]="
+                  activeId() === meta.id
+                    ? 'border-blue-200 bg-brand-light/70'
+                    : 'border-line bg-white hover:border-slate-300'
+                "
+              >
+                @if (renamingId() === meta.id) {
+                  <input
+                    [id]="'rename-' + meta.id"
+                    [value]="renameText()"
+                    (input)="renameText.set($any($event.target).value)"
+                    (keydown.enter)="commitRename()"
+                    (keydown.escape)="cancelRename()"
+                    (blur)="commitRename()"
+                    class="w-full rounded-md border border-brand bg-white px-2 py-1.5 text-sm font-semibold focus:ring-1 focus:ring-brand focus:outline-hidden"
+                    aria-label="Nuevo nombre de la operación"
+                    maxlength="120"
+                  />
+                } @else {
+                  <button
+                    type="button"
+                    (click)="openOperation(meta.id)"
+                    class="w-full cursor-pointer text-left"
+                  >
+                    <div class="flex items-start gap-2">
+                      <span
+                        class="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                        [class]="activeId() === meta.id ? 'bg-brand' : 'bg-slate-300'"
+                      ></span>
+                      <div class="min-w-0 flex-1">
+                        <p
+                          class="truncate text-sm font-bold text-slate-900"
+                          [title]="meta.title"
+                        >
+                          {{ meta.title }}
+                        </p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">
+                          {{ meta.inputCount }} {{ meta.inputCount === 1 ? 'entrada' : 'entradas' }} · {{ meta.nodeCount }} nodos · {{ relative(meta.updatedAt) }}
+                        </p>
+                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                          <span
+                            class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500"
+                          >
+                            Base {{ formatValue(meta.rootValue, meta.format) }}
+                          </span>
+                          @if (meta.activeValue !== null) {
+                            <span class="text-slate-300">→</span>
+                            <span class="truncate font-semibold text-brand">
+                              {{ formatValue(meta.activeValue, meta.format) }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+
+                  <div
+                    class="mt-2 flex items-center justify-end gap-0.5 border-t border-line/70 pt-2 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                  >
+                    <button
+                      type="button"
+                      (click)="startRename(meta, $event)"
+                      class="cursor-pointer rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand"
+                      title="Renombrar"
+                      aria-label="Renombrar operación"
+                    >
+                      <svg
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="duplicate(meta, $event)"
+                      class="cursor-pointer rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand"
+                      title="Duplicar"
+                      aria-label="Duplicar operación"
+                    >
+                      <svg
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <rect width="13" height="13" x="9" y="9" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="exportOperation(meta, $event)"
+                      class="cursor-pointer rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand"
+                      title="Exportar JSON"
+                      aria-label="Exportar operación"
+                    >
+                      <svg
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="7 10 12 15 17 10" />
+                        <line x1="12" y1="15" x2="12" y2="3" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="remove(meta, $event)"
+                      class="cursor-pointer rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                      title="Eliminar"
+                      aria-label="Eliminar operación"
+                    >
+                      <svg
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <polyline points="3 6 5 6 21 6" />
+                        <path
+                          d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="safe-bottom space-y-2 border-t border-line px-4 py-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            (click)="backupAll()"
+            class="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+            title="Descargar todas las operaciones en un JSON"
+          >
+            <svg
+              class="h-4 w-4 text-brand"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Copia de seguridad
+          </button>
+
+          <label
+            class="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-2 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50"
+            title="Restaurar operaciones desde un JSON"
+          >
+            <svg
+              class="h-4 w-4 text-emerald-600"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            {{ importing() ? 'Importando...' : 'Restaurar copia' }}
+            <input
+              type="file"
+              accept=".json,application/json"
+              class="hidden"
+              (change)="importFile($event)"
+            />
+          </label>
+        </div>
+
+        @if (!facade.persistent()) {
+          <p
+            class="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-snug text-amber-800"
+          >
+            Almacenamiento local no disponible: las operaciones son temporales.
+          </p>
+        }
+
+        <div class="flex items-center justify-between gap-2 text-[10px] text-slate-500">
+          <span class="truncate">
+            Proyecto creado por
+            <a
+              href="https://nuevasideas.es"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-semibold text-brand hover:underline"
+              >Manuel Cárdenas Thorlund</a
+            >
+          </span>
+          <button
+            type="button"
+            (click)="ui.welcomeOpen.set(true); close()"
+            class="shrink-0 cursor-pointer font-semibold text-slate-600 hover:text-brand hover:underline"
+          >
+            Guía de inicio
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] text-slate-500">
+          <span class="font-mono">v0.5-beta</span>
+          <span>MIT · IndexedDB local</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+}
