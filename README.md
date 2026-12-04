@@ -1,6 +1,47 @@
-# VisualCalc
+<p align="center">
+  <img src="public/icons/icon.svg" alt="Icono de VisualCalc" width="112" height="112" />
+</p>
 
-Calculadora visual con forma de grafo dirigido acíclico (DAG). Varias entradas independientes alimentan nodos de cálculo que pueden combinar varias fuentes y referenciar el resultado de cualquier nodo anterior. Todo se recalcula automáticamente al editar cualquier punto intermedio.
+<h1 align="center">VisualCalc</h1>
+
+<p align="center">
+  <strong>Calculadora visual en forma de grafo dirigido acíclico (DAG)</strong><br />
+  Entradas independientes, nodos con varias fuentes y referencias entre resultados, todo recalculado al instante.
+</p>
+
+<p align="center">
+  <img alt="Versión v0.5-beta" src="https://img.shields.io/badge/versi%C3%B3n-v0.5--beta-2563EB?style=for-the-badge" />
+  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-0F172A?style=for-the-badge" />
+  <img alt="PWA instalable" src="https://img.shields.io/badge/PWA-instalable-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white" />
+</p>
+
+<p align="center">
+  <img alt="Angular 22" src="https://img.shields.io/badge/Angular%2022-DD0031?style=for-the-badge&logo=angular&logoColor=white" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind%20CSS%204-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" />
+  <img alt="Dexie e IndexedDB" src="https://img.shields.io/badge/Dexie-IndexedDB-7C3AED?style=for-the-badge" />
+  <img alt="Vitest" src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" />
+  <img alt="PHP" src="https://img.shields.io/badge/PHP-777BB4?style=for-the-badge&logo=php&logoColor=white" />
+</p>
+
+VisualCalc es una calculadora visual con forma de grafo dirigido acíclico (DAG). Varias entradas independientes alimentan nodos de cálculo que pueden combinar varias fuentes y referenciar el resultado de cualquier nodo anterior. Todo se recalcula automáticamente al editar cualquier punto intermedio.
+
+## Capturas de pantalla
+
+| Dashboard de operaciones | Mapa DAG del workspace |
+| :---: | :---: |
+| [![Dashboard de VisualCalc con la operación demo](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![Mapa DAG con entradas, nodos y referencias](docs/screenshots/workspace-map.png)](docs/screenshots/workspace-map.png) |
+| Operaciones guardadas, búsqueda, formatos y copia de seguridad. | Entradas `x`/`y`, cálculo por capas y referencias discontinuas. |
+
+<p align="center">
+  <a href="docs/screenshots/node-editor.png">
+    <img src="docs/screenshots/node-editor.png" alt="Editor de nodo con entradas, referencias, expresión y variable de salida" width="720" />
+  </a>
+</p>
+
+<p align="center">
+  <em>Editor de nodo: entradas directas con alias, referencias a variables de otros nodos, expresión y vista previa del resultado.</em>
+</p>
 
 ## Funcionalidad
 
