@@ -26,6 +26,17 @@
 
 VisualCalc es una calculadora visual con forma de grafo dirigido acíclico (DAG). Varias entradas independientes alimentan nodos de cálculo que pueden combinar varias fuentes y referenciar el resultado de cualquier nodo anterior. Todo se recalcula automáticamente al editar cualquier punto intermedio.
 
+<p align="center">
+  <a href="https://appvisualcalc.ideasypruebas2.es/">
+    <img alt="Abrir VisualCalc" src="https://img.shields.io/badge/Ver%20la%20app%20en%20vivo-appvisualcalc.ideasypruebas2.es-2563EB?style=for-the-badge" />
+  </a>
+</p>
+
+<p align="center">
+  Puedes probar la aplicación en funcionamiento en
+  <a href="https://appvisualcalc.ideasypruebas2.es/">https://appvisualcalc.ideasypruebas2.es/</a>.
+</p>
+
 ## Capturas de pantalla
 
 | Dashboard de operaciones | Mapa DAG del workspace |
